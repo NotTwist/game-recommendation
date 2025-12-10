@@ -1,0 +1,5 @@
+{
+    "data_path": "/data/games.json",
+    "model_path": "/app/model/recommender_blocks.pkl",
+    "storage_url": "http://storage:8002"
+}

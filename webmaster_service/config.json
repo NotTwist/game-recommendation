@@ -1,0 +1,5 @@
+{
+    "collector_url": "http://collector:8001",
+    "storage_url": "http://storage:8002",
+    "ml_url": "http://ml:8003"
+}

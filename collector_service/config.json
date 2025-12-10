@@ -1,0 +1,4 @@
+{
+    "dataset_path": "/data/games.json",
+    "batch_size": 100
+}

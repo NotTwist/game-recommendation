@@ -1,0 +1,45 @@
+
+services:
+  collector:
+    build: ./collector_service
+    container_name: collector
+    volumes:
+      - ./data:/data
+    ports:
+      - "8001:8001"
+
+  storage:
+    build: ./storage_service
+    container_name: storage
+    ports:
+      - "8002:8002"
+
+  ml:
+    build: ./ml_service
+    container_name: ml
+    volumes:
+      - ./data:/data
+      - ./ml_service/model:/app/model
+    ports:
+      - "8003:8003"
+    depends_on:
+      - storage
+    gpus: all
+
+  webmaster:
+    build: ./webmaster_service
+    container_name: webmaster
+    ports:
+      - "8000:8000"
+    depends_on:
+      - collector
+      - storage
+      - ml
+
+  visualization:
+    build: ./visualization_service
+    container_name: visualization
+    ports:
+      - "8050:5000"
+    depends_on:
+      - webmaster
