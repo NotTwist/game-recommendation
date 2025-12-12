@@ -2,7 +2,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 import os
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 
 app = FastAPI(title="Storage Service")
 
@@ -22,8 +22,8 @@ os.makedirs(CONFIG.storage_dir, exist_ok=True)
 
 @app.get("/health")
 def health():
-    files = os.listdir(CONFIG.storage_dir)
-    return {"status": "ok", "files": files}
+    # files = os.listdir(CONFIG.storage_dir)
+    return {"status": "ok"}
 
 
 @app.post("/raw/{name}")
@@ -48,7 +48,7 @@ def training_log(info: dict):
     """
     Сохраняем запись об обучении модели.
     """
-    ts = datetime.now(datetime.timezone.utc).isoformat()
+    ts = datetime.now(timezone.utc).isoformat()
     path = os.path.join(CONFIG.storage_dir, f"training_{ts}.json")
     with open(path, "w", encoding="utf-8") as f:
         json.dump(info, f, ensure_ascii=False, indent=2)

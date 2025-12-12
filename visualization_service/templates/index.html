@@ -61,6 +61,15 @@
       <h1 class="text-center">🎮 Рекомендательная система игр (Steam)</h1>
 
       <form method="POST" class="mt-4">
+        <!-- Hidden input for recommend action, disabled by default -->
+        <input
+          type="hidden"
+          name="action"
+          value="recommend"
+          id="hidden_action"
+          disabled
+        />
+
         <!-- Buttons -->
         <div class="btn-section">
           <button class="btn btn-primary" name="action" value="collect">
@@ -88,6 +97,8 @@
             name="games_input"
             class="form-control"
             placeholder="Hades, Hollow Knight, Dead Cells"
+            value="{{ request.form.get('games_input', '') }}"
+            onkeydown="if(event.key==='Enter'){event.preventDefault(); document.getElementById('hidden_action').disabled=false; this.form.submit();}"
           />
         </div>
       </form>
