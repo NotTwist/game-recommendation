@@ -111,9 +111,54 @@
       <!-- Batch Data -->
       {% if batch_data %}
       <div class="card mt-4">
-        <div class="card-header">📦 Загруженные данные (батч)</div>
+        <div class="card-header">
+          📦 Загруженные данные (батч {{ batch_data.start }}-{{ batch_data.end
+          }} из {{ batch_data.total }})
+        </div>
         <div class="card-body">
-          <pre>{{ batch_data | tojson(indent=2) }}</pre>
+          <div class="table-responsive">
+            <table class="table table-striped table-bordered recommend-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Обложка</th>
+                  <th>Игра</th>
+                  <th>Жанры</th>
+                  <th>Теги</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in batch_data.data %}
+                <tr>
+                  <td>{{ loop.index }}</td>
+                  <td>
+                    <a
+                      href="https://store.steampowered.com/app/{{ item.app_id }}/"
+                      target="_blank"
+                    >
+                      <img
+                        src="{{ item.game.header_image }}"
+                        alt="image"
+                        style="width: 160px; border-radius: 8px"
+                      />
+                    </a>
+                  </td>
+                  <td><b>{{ item.game.name }}</b></td>
+                  <td>
+                    {% for g in item.game.genres %}
+                    <span class="genre-box">{{ g }}</span>
+                    {% endfor %}
+                  </td>
+                  <td>
+                    {% for t in item.game.tags %}
+                    <span class="tag-box">{{ t }}</span>
+                    {% endfor %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
       {% endif %}
