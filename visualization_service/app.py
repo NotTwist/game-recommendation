@@ -71,7 +71,7 @@ def index():
                     if state_r.status_code == 200:
                         batch_state = state_r.json()
                 else:
-                    message = "Все батчи уже собраны. Нажмите 'Обновить датасет' для сброса."
+                    message = "Все батчи уже собраны. Нажмите 'Сбросить датасет' для сброса."
             except Exception as e:
                 message = f"Ошибка при сборе батча: {str(e)}"
 
@@ -109,13 +109,14 @@ def index():
             except Exception as e:
                 message = f"Ошибка при сбросе: {str(e)}"
 
-    # Получаем текущую информацию о датасете
-    try:
-        dataset_r = requests.get(f"{GATEWAY}/dataset/current")
-        if dataset_r.status_code == 200:
-            dataset_info = dataset_r.json()
-    except:
-        pass
+    # Получаем текущую информацию о датасете ВСЕГДА (если не был только что обновлен)
+    if not dataset_info:
+        try:
+            dataset_r = requests.get(f"{GATEWAY}/dataset/current")
+            if dataset_r.status_code == 200:
+                dataset_info = dataset_r.json()
+        except:
+            pass
 
     return render_template(
         "index.html",
