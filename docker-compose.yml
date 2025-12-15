@@ -44,7 +44,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 15
-    gpus: all
+    # gpus: all
 
   webmaster:
     build: ./webmaster_service

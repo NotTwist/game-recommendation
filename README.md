@@ -1,4 +1,4 @@
-# 🎮 Game Recommendation System (Microservices)
+# 🎮 Steam Game Recommendation System
 
 A microservice-based system for recommending Steam games using text embeddings, genres, tags, categories, and popularity.  
 Includes 5 services: Collector, Storage, ML Service, WebMaster (API Gateway), and Visualization UI.
@@ -12,6 +12,9 @@ Make sure your system has:
 
 - Docker  
 - Docker Compose  
+
+### 2. Download `games.json`  
+Download the `games.json` file from the [Releases](https://github.com/NotTwist/game-recommendation/releases) page and place it in the `data/` directory.
 
 ---
 
