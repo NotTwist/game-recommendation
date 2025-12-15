@@ -70,6 +70,46 @@
           disabled
         />
 
+        <!-- Starting Batch Configuration -->
+        <div class="card mb-3">
+          <div class="card-header">⚙️ Настройка сбора данных</div>
+          <div class="card-body">
+            <div class="row">
+              <div class="col-md-6">
+                <label class="form-label"
+                  ><b>Начальный индекс игр для обучения:</b></label
+                >
+                <input
+                  type="number"
+                  name="start_index"
+                  class="form-control"
+                  placeholder="0"
+                  value="{{ request.form.get('start_index', '0') }}"
+                  min="0"
+                />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label"><b>Размер батча при сборе:</b></label>
+                <input
+                  type="number"
+                  name="batch_size"
+                  class="form-control"
+                  placeholder="20"
+                  value="{{ request.form.get('batch_size', '20') }}"
+                  min="1"
+                />
+              </div>
+            </div>
+            <button
+              type="button"
+              class="btn btn-sm btn-info mt-2"
+              onclick="setPrefillIndex()"
+            >
+              💾 Предзаполнить датасет
+            </button>
+          </div>
+        </div>
+
         <!-- Buttons -->
         <div class="btn-section">
           <button class="btn btn-primary" name="action" value="collect">
@@ -100,12 +140,51 @@
             type="text"
             name="games_input"
             class="form-control"
-            placeholder="Hades, Hollow Knight, Dead Cells"
+            placeholder="Portal 2, The Witcher 3: Wild Hunt"
             value="{{ request.form.get('games_input', '') }}"
             onkeydown="if(event.key==='Enter'){event.preventDefault(); document.getElementById('hidden_action').disabled=false; this.form.submit();}"
           />
         </div>
       </form>
+
+      <script>
+        async function setPrefillIndex() {
+          const startIndex = document.querySelector(
+            'input[name="start_index"]'
+          ).value;
+          const batchSize = document.querySelector(
+            'input[name="batch_size"]'
+          ).value;
+
+          if (!startIndex || isNaN(startIndex)) {
+            alert("Пожалуйста, введите корректный начальный индекс");
+            return;
+          }
+
+          try {
+            const response = await fetch("/prefill_dataset", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                start_index: parseInt(startIndex),
+                batch_size: parseInt(batchSize) || 20,
+              }),
+            });
+
+            const data = await response.json();
+            if (data.status === "ok") {
+              alert(
+                `✅ Датасет предзаполнен!\nДобавлено игр: ${data.total_games_prefilled}\nСбор начнется с игры ${data.current_index}\nРазмер батча: ${batchSize}`
+              );
+              location.reload();
+            } else {
+              alert("❌ Ошибка: " + data.message);
+            }
+          } catch (error) {
+            alert("❌ Ошибка при предзаполнении: " + error.message);
+          }
+        }
+      </script>
 
       <!-- Messages -->
       {% if message %}
@@ -115,12 +194,19 @@
       <!-- Dataset Info -->
       {% if dataset_info %}
       <div class="alert alert-info mt-3">
-        <strong>📊 Информация о датасете:</strong><br>
-        Всего батчей: {{ dataset_info.total_batches }}<br>
-        Всего игр в датасете: {{ dataset_info.total_games }}<br>
-        {% if batch_state %}
-        Осталось игр: {{ batch_state.remaining }}
-        {% endif %}
+        <strong>📊 Информация о датасете:</strong><br />
+        Всего игр в датасете: <strong>{{ dataset_info.total_games }}</strong
+        ><br />
+        {% if batch_state %}Осталось игр для сбора: {{ batch_state.remaining
+        }}{% endif %}
+      </div>
+      {% endif %}
+
+      <!-- Recommendation Errors -->
+      {% if rec_errors %}
+      <div class="alert alert-warning mt-3">
+        <strong>⚠️ Предупреждения при поиске:</strong><br />
+        {{ rec_message }}<br />
       </div>
       {% endif %}
 
@@ -190,7 +276,6 @@
       {% if recs %}
       <div class="card mt-4 mb-5">
         <div class="card-header">⭐ Рекомендации</div>
-
         <div class="table-responsive">
           <table class="table table-striped table-bordered recommend-table">
             <thead>
@@ -216,21 +301,17 @@
                     />
                   </a>
                 </td>
-
                 <td><b>{{ r.name }}</b></td>
-
                 <td>
                   {% for g in r.genres %}
                   <span class="genre-box">{{ g }}</span>
                   {% endfor %}
                 </td>
-
                 <td>
                   {% for t in r.tags %}
                   <span class="tag-box">{{ t }}</span>
                   {% endfor %}
                 </td>
-
                 <td>{{ "%.4f"|format(r.explanation.final_score) }}</td>
               </tr>
               {% endfor %}

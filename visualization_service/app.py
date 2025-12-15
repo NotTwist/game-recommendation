@@ -11,6 +11,30 @@ with open("config.json", "r", encoding="utf-8") as f:
 GATEWAY = CONFIG["gateway_url"]
 
 
+@app.route("/set_collector_index", methods=["POST"])
+def set_collector_index():
+    """
+    Устанавливает начальный индекс и размер батча для коллектора.
+    """
+    data = request.get_json()
+    start_index = data.get("start_index", 0)
+    batch_size = data.get("batch_size", 20)
+
+    try:
+        r = requests.post(f"{GATEWAY}/collector/set_index",
+                          params={"index": start_index})
+        if r.status_code == 200:
+            return {
+                "status": "ok",
+                "message": f"Индекс установлен на {start_index}",
+                "batch_size": batch_size
+            }
+        else:
+            return {"status": "error", "message": "Не удалось установить индекс"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+
 @app.route("/", methods=["GET", "POST"])
 def index():
     batch_data = None
@@ -19,26 +43,29 @@ def index():
     message = None
     dataset_info = None
     batch_state = None
+    rec_errors = None
+    rec_message = None
 
     if request.method == "POST":
         action = request.form.get("action")
+        batch_size = int(request.form.get("batch_size", 20))
 
         if action == "collect":
             # сценарий 1: сбор следующего батча и добавление в датасет
             try:
                 r = requests.get(f"{GATEWAY}/collector/next_batch",
-                                 params={"size": 20})
+                                 params={"size": batch_size})
                 if r.status_code == 200:
                     batch = r.json()
                     batch_data = batch
-                    
+
                     # Добавляем батч в накопительный датасет
                     append_r = requests.post(f"{GATEWAY}/dataset/append_batch",
-                                            json={"data": batch.get("data", [])})
-                    
+                                             json={"data": batch.get("data", [])})
+
                     if append_r.status_code == 200:
                         dataset_info = append_r.json()
-                    
+
                     # Получаем состояние сбора
                     state_r = requests.get(f"{GATEWAY}/collector/batch_state")
                     if state_r.status_code == 200:
@@ -63,13 +90,16 @@ def index():
             if games:
                 payload = {"games": games, "top_n": 10}
                 r = requests.post(f"{GATEWAY}/ml/recommend", json=payload)
-                recs = r.json().get("recommendations", [])
+                result = r.json()
+                recs = result.get("recommendations", [])
+                rec_errors = result.get("errors", [])
+                rec_message = result.get("message", "")
             else:
                 message = "Введите хотя бы одну игру."
 
         elif action == "report":
             return redirect(url_for("download_report"))
-        
+
         elif action == "reset":
             # сценарий 5: сброс датасета и коллектора
             try:
@@ -94,7 +124,9 @@ def index():
         recs=recs,
         message=message,
         dataset_info=dataset_info,
-        batch_state=batch_state
+        batch_state=batch_state,
+        rec_errors=rec_errors,
+        rec_message=rec_message
     )
 
 
@@ -187,6 +219,39 @@ def download_report():
 
     buf = io.BytesIO(html.encode("utf-8"))
     return send_file(buf, mimetype="text/html", as_attachment=True, download_name="model_report.html")
+
+
+@app.route("/prefill_dataset", methods=["POST"])
+def prefill_dataset():
+    data = request.get_json()
+    start_index = data.get("start_index", 0)
+    batch_size = data.get("batch_size", 20)
+
+    try:
+        r = requests.post(f"{GATEWAY}/collector/prefill_dataset",
+                          params={"index": start_index})
+        if r.status_code == 200:
+            prefill_data = r.json()
+            batches = prefill_data.get("batches", [])
+
+            # Добавляем все батчи в датасет
+            for batch in batches:
+                append_r = requests.post(f"{GATEWAY}/dataset/append_batch",
+                                         json={"data": batch.get("data", [])})
+                if append_r.status_code != 200:
+                    return {"status": "error", "message": "Ошибка при добавлении батча в датасет"}
+
+            return {
+                "status": "ok",
+                "message": f"Датасет предзаполнен {len(batches)} батчами",
+                "total_games_prefilled": prefill_data.get("total_games_prefilled"),
+                "current_index": prefill_data.get("current_index"),
+                "batch_size": batch_size
+            }
+        else:
+            return {"status": "error", "message": "Не удалось предзаполнить датасет"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
 
 
 if __name__ == "__main__":

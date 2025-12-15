@@ -81,19 +81,20 @@ def get_next_batch(size: int | None = None):
     Возвращает следующий батч и увеличивает индекс.
     """
     global CURRENT_BATCH_INDEX
-    
+
     if size is None:
         size = CONFIG.batch_size
 
     if CURRENT_BATCH_INDEX >= TOTAL:
-        raise HTTPException(status_code=400, detail="No more batches available")
+        raise HTTPException(
+            status_code=400, detail="No more batches available")
 
     start = CURRENT_BATCH_INDEX
     end = min(start + size, TOTAL)
     batch = GAMES[start:end]
-    
+
     CURRENT_BATCH_INDEX = end
-    
+
     return {
         "start": start,
         "end": end,
@@ -126,4 +127,52 @@ def get_batch_state():
         "current_index": CURRENT_BATCH_INDEX,
         "total_games": TOTAL,
         "remaining": max(0, TOTAL - CURRENT_BATCH_INDEX)
+    }
+
+
+@app.post("/batch/set_index")
+def set_batch_index(index: int):
+    """
+    Устанавливает текущий индекс батча с которого начинать сбор.
+    """
+    global CURRENT_BATCH_INDEX
+    if index < 0 or index > TOTAL:
+        raise HTTPException(status_code=400, detail="Invalid index")
+    CURRENT_BATCH_INDEX = index
+    return {"status": "set", "current_index": CURRENT_BATCH_INDEX, "total_games": TOTAL}
+
+
+@app.post("/batch/prefill")
+def prefill_dataset(index: int):
+    """
+    Предварительно заполняет датасет всеми батчами до указанного индекса.
+    Затем начинает сбор со следующего батча.
+    """
+    global CURRENT_BATCH_INDEX
+    if index < 0 or index > TOTAL:
+        raise HTTPException(status_code=400, detail="Invalid index")
+
+    # Устанавливаем индекс для следующего батча после префилла
+    CURRENT_BATCH_INDEX = index
+
+    # Возвращаем батчи для префилла
+    batches = []
+    for start in range(0, index, CONFIG.batch_size):
+        end = min(start + CONFIG.batch_size, index)
+        batch = GAMES[start:end]
+        batches.append({
+            "start": start,
+            "end": end,
+            "data": [
+                {"app_id": app_id, "game": game}
+                for app_id, game in batch
+            ]
+        })
+
+    return {
+        "status": "prefilled",
+        "batches_prefilled": len(batches),
+        "total_games_prefilled": index,
+        "current_index": CURRENT_BATCH_INDEX,
+        "batches": batches
     }

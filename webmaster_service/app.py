@@ -84,7 +84,8 @@ def ml_model_report():
 
 @app.post("/dataset/append_batch")
 def dataset_append_batch(batch: dict):
-    r = requests.post(f"{CONFIG.storage_url}/incremental_dataset/append", json=batch)
+    r = requests.post(
+        f"{CONFIG.storage_url}/incremental_dataset/append", json=batch)
     if r.status_code != 200:
         raise HTTPException(status_code=500, detail="Storage error")
     return r.json()
@@ -103,4 +104,22 @@ def dataset_reset():
     r = requests.post(f"{CONFIG.storage_url}/incremental_dataset/reset")
     if r.status_code != 200:
         raise HTTPException(status_code=500, detail="Storage error")
+    return r.json()
+
+
+@app.post("/collector/set_index")
+def collector_set_index(index: int):
+    r = requests.post(f"{CONFIG.collector_url}/batch/set_index",
+                      params={"index": index})
+    if r.status_code != 200:
+        raise HTTPException(status_code=500, detail="Collector error")
+    return r.json()
+
+
+@app.post("/collector/prefill_dataset")
+def collector_prefill_dataset(index: int):
+    r = requests.post(f"{CONFIG.collector_url}/batch/prefill",
+                      params={"index": index})
+    if r.status_code != 200:
+        raise HTTPException(status_code=500, detail="Collector error")
     return r.json()

@@ -34,15 +34,21 @@ def recommend(
 
     # 1. Индексы игр
     idxs = []
+    not_found_games = []
     for g in games:
         match = df.index[df["name"].str.lower() == g.lower()]
         if len(match):
             idxs.append(match[0])
         else:
+            not_found_games.append(g)
             print(f"⚠️ Не нашёл игру: {g}")
 
     if not idxs:
-        return []
+        return {
+            "recommendations": [],
+            "errors": not_found_games,
+            "message": f"Игры не найдены: {', '.join(not_found_games)}"
+        }
 
     # 2. Профиль пользователя
     user_text = text_emb[idxs].mean(axis=0)
@@ -105,7 +111,11 @@ def recommend(
             "explanation": explanation
         })
 
-    return results
+    return {
+        "recommendations": results,
+        "errors": not_found_games,
+        "message": f"Найдено игр: {len(results)}" + (f". Не найдены: {', '.join(not_found_games)}" if not_found_games else "")
+    }
 
 
 def model_report(artifacts: dict, storage_url: str = None):

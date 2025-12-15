@@ -77,26 +77,26 @@ def append_to_dataset(batch: dict):
     batch = {"data": [...games...]}
     """
     dataset_path = os.path.join(CONFIG.storage_dir, "incremental_dataset.json")
-    
+
     # Загружаем существующий датасет или создаем новый
     if os.path.exists(dataset_path):
         with open(dataset_path, "r", encoding="utf-8") as f:
             dataset = json.load(f)
     else:
         dataset = {"total_batches": 0, "games": {}}
-    
+
     # Добавляем новые игры
     for item in batch.get("data", []):
         app_id = str(item["app_id"])
         dataset["games"][app_id] = item["game"]
-    
+
     dataset["total_batches"] += 1
     dataset["last_batch_timestamp"] = datetime.now(timezone.utc).isoformat()
-    
+
     # Сохраняем обновленный датасет
     with open(dataset_path, "w", encoding="utf-8") as f:
         json.dump(dataset, f, ensure_ascii=False, indent=2)
-    
+
     return {
         "status": "appended",
         "total_batches": dataset["total_batches"],
@@ -110,14 +110,14 @@ def get_current_dataset():
     Возвращает текущий накопительный датасет.
     """
     dataset_path = os.path.join(CONFIG.storage_dir, "incremental_dataset.json")
-    
+
     if not os.path.exists(dataset_path):
         return {
             "total_batches": 0,
             "total_games": 0,
             "games": {}
         }
-    
+
     with open(dataset_path, "r", encoding="utf-8") as f:
         return json.load(f)
 

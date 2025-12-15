@@ -48,7 +48,6 @@ def clean_df(df: pd.DataFrame) -> pd.DataFrame:
     df['positive_percent'] = df['positive'] / \
         (df['positive'] + df['negative']) * 100
 
-
     df["steam_url"] = "https://store.steampowered.com/app/" + \
         df["app_id"].astype(str) + "/"
 
@@ -94,7 +93,8 @@ def train_features(data_path: str | dict, model_path: str):
     )
 
     print("Генерация текстовых эмбеддингов...")
-    model_emb = SentenceTransformer("all-MiniLM-L6-v2", device="cuda" if torch.cuda.is_available() else "cpu")
+    model_emb = SentenceTransformer(
+        "all-MiniLM-L6-v2", device="cuda" if torch.cuda.is_available() else "cpu")
 
     texts = df["full_text"].tolist()
     text_emb = model_emb.encode(
