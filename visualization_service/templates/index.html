@@ -73,7 +73,7 @@
         <!-- Buttons -->
         <div class="btn-section">
           <button class="btn btn-primary" name="action" value="collect">
-            1️⃣ Сбор данных
+            1️⃣ Сбор данных (следующий батч)
           </button>
 
           <button class="btn btn-warning" name="action" value="train">
@@ -86,6 +86,10 @@
 
           <button class="btn btn-secondary" name="action" value="report">
             4️⃣ Скачать отчёт модели
+          </button>
+
+          <button class="btn btn-danger" name="action" value="reset">
+            🔄 Сбросить датасет
           </button>
         </div>
 
@@ -106,6 +110,18 @@
       <!-- Messages -->
       {% if message %}
       <div class="alert alert-danger">{{ message }}</div>
+      {% endif %}
+
+      <!-- Dataset Info -->
+      {% if dataset_info %}
+      <div class="alert alert-info mt-3">
+        <strong>📊 Информация о датасете:</strong><br>
+        Всего батчей: {{ dataset_info.total_batches }}<br>
+        Всего игр в датасете: {{ dataset_info.total_games }}<br>
+        {% if batch_state %}
+        Осталось игр: {{ batch_state.remaining }}
+        {% endif %}
+      </div>
       {% endif %}
 
       <!-- Batch Data -->

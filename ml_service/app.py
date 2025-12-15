@@ -65,7 +65,25 @@ def health():
 @app.post("/train", response_model=TrainResponse)
 def train():
     global ARTIFACTS
-    artifacts = train_features(CONFIG.data_path, CONFIG.model_path)
+    
+    # Получаем текущий накопительный датасет из Storage
+    try:
+        r = requests.get(f"{CONFIG.storage_url}/incremental_dataset/current", timeout=5)
+        if r.status_code == 200:
+            incremental_data = r.json()
+            games_dict = incremental_data.get("games", {})
+        else:
+            games_dict = {}
+    except Exception as e:
+        print("Warning: Could not fetch incremental dataset:", e)
+        games_dict = {}
+    
+    # Если есть накопленные данные, используем их, иначе используем файл
+    if games_dict:
+        artifacts = train_features(games_dict, CONFIG.model_path)
+    else:
+        artifacts = train_features(CONFIG.data_path, CONFIG.model_path)
+    
     ARTIFACTS = artifacts
 
     # логируем в Storage

@@ -55,7 +55,9 @@ def clean_df(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def get_json_data(dataset_location: str) -> dict:
+def get_json_data(dataset_location: str | dict) -> dict:
+    if isinstance(dataset_location, dict):
+        return dataset_location
     if os.path.exists(dataset_location):
         with open(dataset_location, 'r', encoding='utf-8') as f:
             json_data = json.load(f)
@@ -64,9 +66,9 @@ def get_json_data(dataset_location: str) -> dict:
     return json_data
 
 
-def train_features(data_path: str, model_path: str):
+def train_features(data_path: str | dict, model_path: str):
     """
-    Главная функция обучения, вызывается из FastAPI.
+    Главная функция обучения, поддерживает как путь к файлу, так и dict.
     """
     json_data = get_json_data(data_path)
     df = create_df(json_data)

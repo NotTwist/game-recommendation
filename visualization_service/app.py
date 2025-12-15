@@ -17,20 +17,44 @@ def index():
     train_status = None
     recs = None
     message = None
+    dataset_info = None
+    batch_state = None
 
     if request.method == "POST":
         action = request.form.get("action")
 
         if action == "collect":
-            # сценарий 1: сбор данных
-            r = requests.get(f"{GATEWAY}/collector/batch",
-                             params={"start": 0, "size": 20})
-            batch_data = r.json()
+            # сценарий 1: сбор следующего батча и добавление в датасет
+            try:
+                r = requests.get(f"{GATEWAY}/collector/next_batch",
+                                 params={"size": 20})
+                if r.status_code == 200:
+                    batch = r.json()
+                    batch_data = batch
+                    
+                    # Добавляем батч в накопительный датасет
+                    append_r = requests.post(f"{GATEWAY}/dataset/append_batch",
+                                            json={"data": batch.get("data", [])})
+                    
+                    if append_r.status_code == 200:
+                        dataset_info = append_r.json()
+                    
+                    # Получаем состояние сбора
+                    state_r = requests.get(f"{GATEWAY}/collector/batch_state")
+                    if state_r.status_code == 200:
+                        batch_state = state_r.json()
+                else:
+                    message = "Все батчи уже собраны. Нажмите 'Обновить датасет' для сброса."
+            except Exception as e:
+                message = f"Ошибка при сборе батча: {str(e)}"
 
         elif action == "train":
-            # сценарий 2: обучение/обновление модели
-            r = requests.post(f"{GATEWAY}/ml/train")
-            train_status = r.json()
+            # сценарий 2: обучение/обновление модели на накопленном датасете
+            try:
+                r = requests.post(f"{GATEWAY}/ml/train")
+                train_status = r.json()
+            except Exception as e:
+                message = f"Ошибка при обучении: {str(e)}"
 
         elif action == "recommend":
             # сценарий 3: рекомендация игр
@@ -44,15 +68,33 @@ def index():
                 message = "Введите хотя бы одну игру."
 
         elif action == "report":
-            # сценарий 4: отчёт о признаках — редирект на /download_report
             return redirect(url_for("download_report"))
+        
+        elif action == "reset":
+            # сценарий 5: сброс датасета и коллектора
+            try:
+                requests.post(f"{GATEWAY}/dataset/reset")
+                requests.post(f"{GATEWAY}/collector/reset")
+                message = "Датасет и коллектор сброшены. Начните сбор заново."
+            except Exception as e:
+                message = f"Ошибка при сбросе: {str(e)}"
+
+    # Получаем текущую информацию о датасете
+    try:
+        dataset_r = requests.get(f"{GATEWAY}/dataset/current")
+        if dataset_r.status_code == 200:
+            dataset_info = dataset_r.json()
+    except:
+        pass
 
     return render_template(
         "index.html",
         batch_data=batch_data,
         train_status=train_status,
         recs=recs,
-        message=message
+        message=message,
+        dataset_info=dataset_info,
+        batch_state=batch_state
     )
 
 

@@ -30,6 +30,31 @@ def collector_batch(start: int = 0, size: int = 100):
     return r.json()
 
 
+@app.get("/collector/next_batch")
+def collector_next_batch(size: int = 100):
+    r = requests.get(f"{CONFIG.collector_url}/batch/next",
+                     params={"size": size})
+    if r.status_code != 200:
+        raise HTTPException(status_code=500, detail="Collector error")
+    return r.json()
+
+
+@app.get("/collector/batch_state")
+def collector_batch_state():
+    r = requests.get(f"{CONFIG.collector_url}/batch/state")
+    if r.status_code != 200:
+        raise HTTPException(status_code=500, detail="Collector error")
+    return r.json()
+
+
+@app.post("/collector/reset")
+def collector_reset():
+    r = requests.get(f"{CONFIG.collector_url}/batch/reset")
+    if r.status_code != 200:
+        raise HTTPException(status_code=500, detail="Collector error")
+    return r.json()
+
+
 @app.post("/ml/train")
 def ml_train():
     r = requests.post(f"{CONFIG.ml_url}/train")
@@ -54,4 +79,28 @@ def ml_model_report():
     r = requests.get(f"{CONFIG.ml_url}/model_report")
     if r.status_code != 200:
         raise HTTPException(status_code=500, detail="ML error")
+    return r.json()
+
+
+@app.post("/dataset/append_batch")
+def dataset_append_batch(batch: dict):
+    r = requests.post(f"{CONFIG.storage_url}/incremental_dataset/append", json=batch)
+    if r.status_code != 200:
+        raise HTTPException(status_code=500, detail="Storage error")
+    return r.json()
+
+
+@app.get("/dataset/current")
+def dataset_current():
+    r = requests.get(f"{CONFIG.storage_url}/incremental_dataset/current")
+    if r.status_code != 200:
+        raise HTTPException(status_code=500, detail="Storage error")
+    return r.json()
+
+
+@app.post("/dataset/reset")
+def dataset_reset():
+    r = requests.post(f"{CONFIG.storage_url}/incremental_dataset/reset")
+    if r.status_code != 200:
+        raise HTTPException(status_code=500, detail="Storage error")
     return r.json()

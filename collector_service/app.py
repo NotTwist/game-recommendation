@@ -29,6 +29,9 @@ with open(CONFIG.dataset_path, "r", encoding="utf-8") as f:
 GAMES = list(raw.items())
 TOTAL = len(GAMES)
 
+# Глобальное состояние для отслеживания текущего батча
+CURRENT_BATCH_INDEX = 0
+
 
 @app.get("/health")
 def health():
@@ -70,3 +73,57 @@ def get_game(app_id: str):
     if app_id not in raw:
         raise HTTPException(status_code=404, detail="Game not found")
     return {"app_id": app_id, "game": raw[app_id]}
+
+
+@app.get("/batch/next")
+def get_next_batch(size: int | None = None):
+    """
+    Возвращает следующий батч и увеличивает индекс.
+    """
+    global CURRENT_BATCH_INDEX
+    
+    if size is None:
+        size = CONFIG.batch_size
+
+    if CURRENT_BATCH_INDEX >= TOTAL:
+        raise HTTPException(status_code=400, detail="No more batches available")
+
+    start = CURRENT_BATCH_INDEX
+    end = min(start + size, TOTAL)
+    batch = GAMES[start:end]
+    
+    CURRENT_BATCH_INDEX = end
+    
+    return {
+        "start": start,
+        "end": end,
+        "total": TOTAL,
+        "batch_size": size,
+        "batches_collected": (CURRENT_BATCH_INDEX + size - 1) // size,
+        "data": [
+            {"app_id": app_id, "game": game}
+            for app_id, game in batch
+        ]
+    }
+
+
+@app.get("/batch/reset")
+def reset_batch_index():
+    """
+    Сбрасывает индекс батча.
+    """
+    global CURRENT_BATCH_INDEX
+    CURRENT_BATCH_INDEX = 0
+    return {"status": "reset", "current_index": CURRENT_BATCH_INDEX}
+
+
+@app.get("/batch/state")
+def get_batch_state():
+    """
+    Возвращает текущее состояние сбора данных.
+    """
+    return {
+        "current_index": CURRENT_BATCH_INDEX,
+        "total_games": TOTAL,
+        "remaining": max(0, TOTAL - CURRENT_BATCH_INDEX)
+    }
