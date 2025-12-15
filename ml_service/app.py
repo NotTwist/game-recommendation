@@ -7,7 +7,7 @@ import pickle
 from datetime import datetime
 
 from train import train_features
-from recommend import recommend, compute_feature_report
+from recommend import recommend, model_report
 
 import requests  # чтобы слать логи в Storage
 
@@ -92,9 +92,9 @@ def recommend_endpoint(req: RecommendRequest):
     return {"recommendations": res}
 
 
-@app.get("/feature_importance")
-def feature_importance():
+@app.get("/model_report")
+def model_report_endpoint():
     if ARTIFACTS is None:
         raise HTTPException(status_code=400, detail="Model not trained yet")
-    report = compute_feature_report(ARTIFACTS)
+    report = model_report(ARTIFACTS, CONFIG.storage_url)
     return report

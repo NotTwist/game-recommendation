@@ -91,5 +91,5 @@ Returns:
 Click **"Download Report"** to fetch:
 
 ```
-GET /ml/feature_importance
+GET /ml/model_report
 ```

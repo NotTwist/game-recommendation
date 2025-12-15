@@ -53,3 +53,18 @@ def training_log(info: dict):
     with open(path, "w", encoding="utf-8") as f:
         json.dump(info, f, ensure_ascii=False, indent=2)
     return {"status": "logged", "file": path}
+
+
+@app.get("/training_logs")
+def get_training_logs():
+    """
+    Возвращает список всех сохраненных training logs.
+    """
+    files = [f for f in os.listdir(CONFIG.storage_dir) if f.startswith(
+        "training_") and f.endswith(".json")]
+    logs = []
+    for f in files:
+        path = os.path.join(CONFIG.storage_dir, f)
+        with open(path, "r", encoding="utf-8") as file:
+            logs.append(json.load(file))
+    return {"logs": logs}

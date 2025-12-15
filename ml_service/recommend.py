@@ -1,5 +1,6 @@
 # ml_service/recommend.py
 import numpy as np
+import requests  # добавить импорт
 
 
 def block_cosine(user_vec, mat):
@@ -92,7 +93,6 @@ def recommend(
             "final_score": float(final_score[idx]),
         }
 
-
         results.append({
             "rank": rank + 1,
             "name": df.iloc[idx]["name"],
@@ -105,18 +105,20 @@ def recommend(
             "explanation": explanation
         })
 
-
     return results
 
 
-def compute_feature_report(artifacts: dict, top_k: int = 20):
+def model_report(artifacts: dict, storage_url: str = None):
     """
-    Простейший отчёт: топ тегов и жанров по частоте.
-    Можно сделать HTML отчёт.
+    Отчет о работе модели: количество игр, размеры эмбеддингов и матриц, топ жанров/тегов, логи обучения.
     """
     df = artifacts["df"]
-    from collections import Counter
+    text_emb = artifacts["text_emb"]
+    genre_matrix = artifacts["genre_matrix"]
+    tag_matrix = artifacts["tag_matrix"]
+    cat_matrix = artifacts["cat_matrix"]
 
+    from collections import Counter
     tags_counter = Counter()
     genres_counter = Counter()
 
@@ -128,11 +130,27 @@ def compute_feature_report(artifacts: dict, top_k: int = 20):
         for g in genres:
             genres_counter[g] += 1
 
-    top_tags = tags_counter.most_common(top_k)
-    top_genres = genres_counter.most_common(top_k)
+    top_tags = tags_counter.most_common(20)
+    top_genres = genres_counter.most_common(20)
 
-    return {
-        "top_tags": top_tags,
+    report = {
+        "total_games": len(df),
+        "text_emb_shape": text_emb.shape,
+        "genre_matrix_shape": genre_matrix.shape,
+        "tag_matrix_shape": tag_matrix.shape,
+        "cat_matrix_shape": cat_matrix.shape,
+        "model_loaded": True,
         "top_genres": top_genres,
-        "total_games": len(df)
+        "top_tags": top_tags,
+        "training_logs": []
     }
+
+    if storage_url:
+        try:
+            r = requests.get(f"{storage_url}/training_logs", timeout=5)
+            if r.status_code == 200:
+                report["training_logs"] = r.json().get("logs", [])
+        except Exception as e:
+            print("Failed to fetch training logs:", e)
+
+    return report

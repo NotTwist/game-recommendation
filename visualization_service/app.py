@@ -59,27 +59,92 @@ def index():
 @app.route("/download_report")
 def download_report():
     # получаем отчёт от ML сервиса
-    r = requests.get(f"{GATEWAY}/ml/feature_importance")
+    r = requests.get(f"{GATEWAY}/ml/model_report")
     report = r.json()
+    model_loaded_text = "Да" if report.get("model_loaded") else "Нет"
+    # строим красивый HTML с Bootstrap
+    html = """<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Отчёт о работе модели</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+        <style>
+            body {{ background-color: #f5f7fa; }}
+            .container {{ max-width: 1200px; }}
+            h1 {{ margin-top: 20px; font-weight: 700; }}
+            .table th {{ background-color: #343a40 !important; color: white; }}
+            .card-header {{ font-size: 1.3rem; font-weight: 600; }}
+        </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="text-center">🎮 Отчёт о работе модели</h1>
+        
+        <div class="row mt-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">📊 Основная информация</div>
+                    <div class="card-body">
+                        <p><strong>Всего игр:</strong> {total_games}</p>
+                        <p><strong>Размер текстовых эмбеддингов:</strong> {text_emb_shape}</p>
+                        <p><strong>Размер матрицы жанров:</strong> {genre_matrix_shape}</p>
+                        <p><strong>Размер матрицы тегов:</strong> {tag_matrix_shape}</p>
+                        <p><strong>Размер матрицы категорий:</strong> {cat_matrix_shape}</p>
+                        <p><strong>Модель загружена:</strong> {model_loaded_text}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">📈 Топ жанров</div>
+                    <div class="card-body">
+                        <table class="table table-striped table-bordered">
+                            <thead><tr><th>Жанр</th><th>Количество</th></tr></thead>
+                            <tbody>""".format(
+        total_games=report.get('total_games'),
+        text_emb_shape=report.get('text_emb_shape'),
+        genre_matrix_shape=report.get('genre_matrix_shape'),
+        tag_matrix_shape=report.get('tag_matrix_shape'),
+        cat_matrix_shape=report.get('cat_matrix_shape'),
+        model_loaded_text=model_loaded_text
+    )
 
-    # строим простой HTML
-    html = "<html><head><meta charset='utf-8'><title>Feature Report</title></head><body>"
-    html += f"<h1>Отчёт о признаках (всего игр: {report.get('total_games')})</h1>"
-
-    html += "<h2>Топ жанров</h2><ul>"
     for g, cnt in report.get("top_genres", []):
-        html += f"<li>{g}: {cnt}</li>"
-    html += "</ul>"
+        html += f"<tr><td>{g}</td><td>{cnt}</td></tr>"
 
-    html += "<h2>Топ тегов</h2><ul>"
+    html += """</tbody></table></div></div></div></div>
+        
+        <div class="row mt-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">🏷️ Топ тегов</div>
+                    <div class="card-body">
+                        <table class="table table-striped table-bordered">
+                            <thead><tr><th>Тег</th><th>Количество</th></tr></thead>
+                            <tbody>"""
+
     for t, cnt in report.get("top_tags", []):
-        html += f"<li>{t}: {cnt}</li>"
-    html += "</ul>"
+        html += f"<tr><td>{t}</td><td>{cnt}</td></tr>"
 
-    html += "</body></html>"
+    html += """</tbody></table></div></div></div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">📅 Логи обучения</div>
+                    <div class="card-body">
+                        <table class="table table-striped table-bordered">
+                            <thead><tr><th>Timestamp</th><th>Количество игр</th></tr></thead>
+                            <tbody>"""
+
+    for log in report.get("training_logs", []):
+        html += f"<tr><td>{log.get('timestamp')}</td><td>{log.get('num_games')}</td></tr>"
+
+    html += """</tbody></table></div></div></div></div>
+    </div>
+</body>
+</html>"""
 
     buf = io.BytesIO(html.encode("utf-8"))
-    return send_file(buf, mimetype="text/html", as_attachment=True, download_name="feature_report.html")
+    return send_file(buf, mimetype="text/html", as_attachment=True, download_name="model_report.html")
 
 
 if __name__ == "__main__":

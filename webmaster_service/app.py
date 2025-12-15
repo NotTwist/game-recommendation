@@ -49,9 +49,9 @@ def ml_recommend(req: RecommendRequest):
     return r.json()
 
 
-@app.get("/ml/feature_importance")
-def ml_feature_importance():
-    r = requests.get(f"{CONFIG.ml_url}/feature_importance")
+@app.get("/ml/model_report")
+def ml_model_report():
+    r = requests.get(f"{CONFIG.ml_url}/model_report")
     if r.status_code != 200:
         raise HTTPException(status_code=500, detail="ML error")
     return r.json()
