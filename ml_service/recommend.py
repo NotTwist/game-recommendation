@@ -25,9 +25,10 @@ def recommend(
 ):
     df = artifacts["df"]
     text_emb = artifacts["text_emb"]
+    tags_emb = artifacts["tags_emb"]
+    categories_emb = artifacts["categories_emb"]
+    genres_emb = artifacts["genres_emb"]
     genre_matrix = artifacts["genre_matrix"]
-    tag_matrix = artifacts["tag_matrix"]
-    cat_matrix = artifacts["cat_matrix"]
     owners_norm = artifacts["owners_norm"]
     rating_norm = artifacts["rating_norm"]
     playtime_norm = artifacts["playtime_norm"]
@@ -52,14 +53,14 @@ def recommend(
 
     # 2. Профиль пользователя
     user_text = text_emb[idxs].mean(axis=0)
-    user_genres = genre_matrix[idxs].mean(axis=0)
-    user_tags = tag_matrix[idxs].mean(axis=0)
-    user_cats = cat_matrix[idxs].mean(axis=0)
+    user_tags = tags_emb[idxs].mean(axis=0)
+    user_cats = categories_emb[idxs].mean(axis=0)
+    user_genres = genres_emb[idxs].mean(axis=0)
 
-    sim_text = block_cosine(user_text,   text_emb)
-    sim_genres = block_cosine(user_genres, genre_matrix)
-    sim_tags = block_cosine(user_tags,   tag_matrix)
-    sim_cats = block_cosine(user_cats,   cat_matrix)
+    sim_text = block_cosine(user_text, text_emb)
+    sim_tags = block_cosine(user_tags, tags_emb)
+    sim_cats = block_cosine(user_cats, categories_emb)
+    sim_genres = block_cosine(user_genres, genres_emb)
 
     # 3. Аддитивный скор
     raw_score = (
@@ -72,7 +73,7 @@ def recommend(
         w_play * playtime_norm
     )
 
-    popularity_score = owners_norm  # или комбинация
+    popularity_score = owners_norm
 
     # фильтр по популярности
     if min_popularity is not None:
@@ -124,9 +125,9 @@ def model_report(artifacts: dict, storage_url: str = None):
     """
     df = artifacts["df"]
     text_emb = artifacts["text_emb"]
-    genre_matrix = artifacts["genre_matrix"]
-    tag_matrix = artifacts["tag_matrix"]
-    cat_matrix = artifacts["cat_matrix"]
+    tags_emb = artifacts["tags_emb"]
+    categories_emb = artifacts["categories_emb"]
+    genres_emb = artifacts["genres_emb"]
 
     from collections import Counter
     tags_counter = Counter()
@@ -146,9 +147,9 @@ def model_report(artifacts: dict, storage_url: str = None):
     report = {
         "total_games": len(df),
         "text_emb_shape": text_emb.shape,
-        "genre_matrix_shape": genre_matrix.shape,
-        "tag_matrix_shape": tag_matrix.shape,
-        "cat_matrix_shape": cat_matrix.shape,
+        "tags_emb_shape": tags_emb.shape,
+        "categories_emb_shape": categories_emb.shape,
+        "genres_emb_shape": genres_emb.shape,
         "model_loaded": True,
         "top_genres": top_genres,
         "top_tags": top_tags,

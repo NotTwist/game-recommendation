@@ -80,10 +80,9 @@ def train_features(data_path: str | dict, model_path: str):
     os.makedirs(os.path.dirname(model_path), exist_ok=True)
     df.to_csv(os.path.join(os.path.dirname(model_path),
                            "games_cleaned.csv"), index=False)
-    # print(df.columns)
     print("Games after cleaning:", len(df))
 
-    # Текст
+    # Текстовые эмбеддинги для описания игр
     df["full_text"] = (
         df["name"].astype(str)
         + " "
@@ -94,7 +93,8 @@ def train_features(data_path: str | dict, model_path: str):
 
     print("Генерация текстовых эмбеддингов...")
     model_emb = SentenceTransformer(
-        "all-MiniLM-L6-v2", device="cuda" if torch.cuda.is_available() else "cpu")
+        "all-MiniLM-L6-v2", device="cuda" if torch.cuda.is_available() else "cpu"
+    )
 
     texts = df["full_text"].tolist()
     text_emb = model_emb.encode(
@@ -106,14 +106,43 @@ def train_features(data_path: str | dict, model_path: str):
     text_emb = np.array(text_emb)
     print("Text emb shape:", text_emb.shape)
 
+    # Текстовые эмбеддинги для тегов, категорий и жанров
+    print("Генерация эмбеддингов для тегов, категорий и жанров...")
+    tags_texts = df["tags_list"].apply(lambda x: ", ".join(x)).tolist()
+    categories_texts = df["categories_list"].apply(
+        lambda x: ", ".join(x)).tolist()
+    genres_texts = df["genres_list"].apply(lambda x: ", ".join(x)).tolist()
+
+    tags_emb = model_emb.encode(
+        tags_texts,
+        batch_size=128,
+        show_progress_bar=True,
+        normalize_embeddings=True
+    )
+    categories_emb = model_emb.encode(
+        categories_texts,
+        batch_size=128,
+        show_progress_bar=True,
+        normalize_embeddings=True
+    )
+    genres_emb = model_emb.encode(
+        genres_texts,
+        batch_size=128,
+        show_progress_bar=True,
+        normalize_embeddings=True
+    )
+
+    tags_emb = np.array(tags_emb)
+    categories_emb = np.array(categories_emb)
+    genres_emb = np.array(genres_emb)
+
+    print("Tags emb shape:", tags_emb.shape)
+    print("Categories emb shape:", categories_emb.shape)
+    print("Genres emb shape:", genres_emb.shape)
+
     # One-hot
     mlb_genres = MultiLabelBinarizer()
-    mlb_tags = MultiLabelBinarizer()
-    mlb_cats = MultiLabelBinarizer()
-
     genre_matrix = mlb_genres.fit_transform(df["genres_list"])
-    tag_matrix = mlb_tags.fit_transform(df["tags_list"])
-    cat_matrix = mlb_cats.fit_transform(df["categories_list"])
 
     def normalize_rows(mat):
         mat = mat.astype(np.float32)
@@ -122,12 +151,8 @@ def train_features(data_path: str | dict, model_path: str):
         return mat / row_sums
 
     genre_matrix = normalize_rows(genre_matrix)
-    tag_matrix = normalize_rows(tag_matrix)
-    cat_matrix = normalize_rows(cat_matrix)
 
     print("Genres:", genre_matrix.shape)
-    print("Tags:", tag_matrix.shape)
-    print("Categories:", cat_matrix.shape)
 
     # Числовые признаки
     df["rating"] = df["positive"] / \
@@ -145,20 +170,18 @@ def train_features(data_path: str | dict, model_path: str):
     playtime_norm = num_scaled[:, 2]
 
     print("Numeric features scaled.")
-    # print(df.columns)
 
     artifacts = {
         "df": df,
         "text_emb": text_emb,
+        "tags_emb": tags_emb,
+        "categories_emb": categories_emb,
+        "genres_emb": genres_emb,
         "genre_matrix": genre_matrix,
-        "tag_matrix": tag_matrix,
-        "cat_matrix": cat_matrix,
         "owners_norm": owners_norm,
         "rating_norm": rating_norm,
         "playtime_norm": playtime_norm,
         "mlb_genres": mlb_genres,
-        "mlb_tags": mlb_tags,
-        "mlb_cats": mlb_cats,
         "num_scaler": num_scaler,
     }
 
