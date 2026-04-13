@@ -1,6 +1,7 @@
-# 🎮 Steam Game Recommendation System
+# 🎮 Steam Recommendation Engine
 
-A microservice-based system for recommending Steam games using text embeddings, genres, tags, categories, and popularity.  
+A microservice-based system for recommending Steam games using text embeddings of genres, tags, categories, descriptions and popularity.  
+Write the names of your favourite games and the engine will return the best suggestions that are similar to your taste. 
 Includes 5 services: Collector, Storage, ML Service, WebMaster (API Gateway), and Visualization UI.
 
 ---
